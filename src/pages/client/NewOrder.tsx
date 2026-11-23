@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { latestPriceByProduct } from '@/lib/latestPrice';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePreview } from '@/contexts/PreviewContext';
@@ -174,18 +175,10 @@ export default function NewOrder() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('price_list')
-        .select('product_id, unit_price, effective_date')
-        .order('effective_date', { ascending: false });
+        .select('product_id, unit_price, effective_date, created_at');
 
       if (error) throw error;
-
-      const priceMap: Record<string, number> = {};
-      for (const p of data ?? []) {
-        if (!priceMap[p.product_id]) {
-          priceMap[p.product_id] = p.unit_price;
-        }
-      }
-      return priceMap;
+      return latestPriceByProduct(data);
     },
   });
 

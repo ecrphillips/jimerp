@@ -52,7 +52,8 @@ export default function Pricing() {
       const { data, error } = await supabase
         .from('price_list')
         .select('id, product_id, unit_price, currency, effective_date, created_at')
-        .order('effective_date', { ascending: false });
+        .order('effective_date', { ascending: false })
+        .order('created_at', { ascending: false });
 
       if (error) throw error;
       return (data ?? []) as PriceEntry[];

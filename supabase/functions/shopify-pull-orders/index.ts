@@ -743,10 +743,12 @@ async function pullSource(
       const productIds = [...new Set([...bundleLines.values()].map((e) => e.productId))];
       const { data: prices, error: priceErr } = await admin
         .from('price_list')
-        .select('product_id, unit_price, effective_date')
+        .select('product_id, unit_price, effective_date, created_at')
         .in('product_id', productIds)
         .lte('effective_date', new Date().toISOString().slice(0, 10))
-        .order('effective_date', { ascending: false });
+        .order('effective_date', { ascending: false })
+        // Same-day prices: the most recently saved wins.
+        .order('created_at', { ascending: false });
       if (priceErr) throw new Error(`price lookup failed: ${priceErr.message}`);
       const priceByProduct = new Map<string, number>();
       for (const p of prices ?? []) {

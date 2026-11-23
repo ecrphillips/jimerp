@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { latestPriceByProduct } from '@/lib/latestPrice';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Plus, Trash2, Edit, Truck } from 'lucide-react';
@@ -150,16 +151,9 @@ export function OrderEditModal({
     queryFn: async () => {
       const { data, error } = await supabase
         .from('price_list')
-        .select('product_id, unit_price')
-        .order('effective_date', { ascending: false });
+        .select('product_id, unit_price, effective_date, created_at');
       if (error) throw error;
-      const priceMap: Record<string, number> = {};
-      for (const p of data ?? []) {
-        if (!(p.product_id in priceMap)) {
-          priceMap[p.product_id] = p.unit_price;
-        }
-      }
-      return priceMap;
+      return latestPriceByProduct(data);
     },
     enabled: open && !!clientId,
   });

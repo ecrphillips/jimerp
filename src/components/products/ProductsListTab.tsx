@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { latestPriceByProduct } from '@/lib/latestPrice';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
@@ -318,21 +319,16 @@ export function ProductsListTab() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('price_list')
-        .select('product_id, unit_price, effective_date')
-        .order('effective_date', { ascending: false });
+        .select('id, product_id, unit_price, currency, effective_date, created_at')
+        .order('effective_date', { ascending: false })
+        .order('created_at', { ascending: false });
       if (error) throw error;
       return data ?? [];
     },
   });
 
   const currentPrices = useMemo(() => {
-    const priceMap: Record<string, number> = {};
-    for (const p of allPrices ?? []) {
-      if (!(p.product_id in priceMap)) {
-        priceMap[p.product_id] = p.unit_price;
-      }
-    }
-    return priceMap;
+    return latestPriceByProduct(allPrices);
   }, [allPrices]);
 
   const productsWithoutPrice = useMemo(() => {

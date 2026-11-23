@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { latestPriceByProduct } from '@/lib/latestPrice';
 import { supabase } from '@/integrations/supabase/client';
 import { format as formatDate } from 'date-fns';
 import { type PackagingVariant } from '@/components/PackagingBadge';
@@ -81,19 +82,14 @@ export function useProductsBulkEdit(enabled = true) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('price_list')
-        .select('product_id, unit_price, effective_date')
-        .order('effective_date', { ascending: false });
+        .select('product_id, unit_price, effective_date, created_at');
       if (error) throw error;
       return data ?? [];
     },
   });
 
   const currentPrices = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const p of prices ?? []) {
-      if (!(p.product_id in map)) map[p.product_id] = p.unit_price;
-    }
-    return map;
+    return latestPriceByProduct(prices);
   }, [prices]);
 
   // Packaging type is what size badges read everywhere (orders, client portal,

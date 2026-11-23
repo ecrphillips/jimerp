@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { latestPriceByProduct } from '@/lib/latestPrice';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePreview } from '@/contexts/PreviewContext';
@@ -66,16 +67,10 @@ export default function Products() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('price_list')
-        .select('product_id, unit_price, effective_date')
-        .in('product_id', productIds)
-        .order('effective_date', { ascending: false });
+        .select('product_id, unit_price, effective_date, created_at')
+        .in('product_id', productIds);
       if (error) throw error;
-      // First entry per product_id is the most recent.
-      const priceMap: Record<string, number> = {};
-      for (const row of data ?? []) {
-        if (!(row.product_id in priceMap)) priceMap[row.product_id] = row.unit_price;
-      }
-      return priceMap;
+      return latestPriceByProduct(data);
     },
     enabled: productIds.length > 0,
   });
