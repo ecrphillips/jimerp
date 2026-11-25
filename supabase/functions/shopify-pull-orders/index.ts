@@ -443,21 +443,27 @@ async function pullSource(
 
     // Dedupe against orders already bundled in prior runs, and orders a user
     // chose to skip on the review page.
-    const { data: existing, error: existErr } = await admin
-      .from('shopify_bundle_source_orders')
-      .select('shopify_order_id')
-      .eq('source_id', source.id);
-    if (existErr) throw new Error(`bundle lookup failed: ${existErr.message}`);
-    const { data: skippedRows, error: skipErr } = await admin
-      .from('shopify_skipped_orders')
-      .select('shopify_order_id')
-      .eq('source_id', source.id);
-    if (skipErr) throw new Error(`skipped lookup failed: ${skipErr.message}`);
-    const seen = new Set([
-      ...(existing ?? []).map((r) => r.shopify_order_id),
-      ...(skippedRows ?? []).map((r) => r.shopify_order_id),
-    ]);
-    const candidates = shopifyOrders.filter((o) => !seen.has(o.id));
+    // Look up only the ids we just fetched, in chunks: an unbounded select is
+    // capped at 1000 rows by the API, which silently let old orders re-import.
+    const fetchedIds = [...new Set(shopifyOrders.map((o) => o.id))];
+    const seen = new Set<string>();
+    for (let i = 0; i < fetchedIds.length; i += 200) {
+      const chunk = fetchedIds.slice(i, i + 200);
+      const { data: existing, error: existErr } = await admin
+        .from('shopify_bundle_source_orders')
+        .select('shopify_order_id')
+        .eq('source_id', source.id)
+        .in('shopify_order_id', chunk);
+      if (existErr) throw new Error(`bundle lookup failed: ${existErr.message}`);
+      const { data: skippedRows, error: skipErr } = await admin
+        .from('shopify_skipped_orders')
+        .select('shopify_order_id')
+        .eq('source_id', source.id)
+        .in('shopify_order_id', chunk);
+      if (skipErr) throw new Error(`skipped lookup failed: ${skipErr.message}`);
+      for (const r of [...(existing ?? []), ...(skippedRows ?? [])]) seen.add(String(r.shopify_order_id));
+    }
+    const candidates = shopifyOrders.filter((o) => !seen.has(String(o.id)));
 
     if (candidates.length === 0) {
       return await finalize({
