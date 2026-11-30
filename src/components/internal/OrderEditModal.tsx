@@ -15,6 +15,7 @@ import { latestPriceByProduct } from '@/lib/latestPrice';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Plus, Trash2, Edit, Truck } from 'lucide-react';
+import { GramPackagingBadge } from '@/components/GramPackagingBadge';
 import { CreatedByBadge } from '@/components/orders/CreatedByBadge';
 import type { Database } from '@/integrations/supabase/types';
 import { confirmCaseOnlyOrder } from '@/lib/confirmCaseOnlyOrder';
@@ -144,6 +145,24 @@ export function OrderEditModal({
       return data ?? [];
     },
     enabled: open && !!clientId,
+  });
+
+  const lineProductIds = Array.from(new Set(editedLineItems.map((l) => l.product_id))).sort();
+  const { data: lineProductInfo } = useQuery({
+    queryKey: ['order-edit-line-variants', lineProductIds],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('products')
+        .select('id, grams_per_unit, bag_size_g, packaging_types(name)')
+        .in('id', lineProductIds);
+      if (error) throw error;
+      const map: Record<string, { grams: number | null; typeName: string | null }> = {};
+      for (const p of (data ?? []) as any[]) {
+        map[p.id] = { grams: p.grams_per_unit ?? p.bag_size_g ?? null, typeName: p.packaging_types?.name ?? null };
+      }
+      return map;
+    },
+    enabled: open && lineProductIds.length > 0,
   });
 
   const { data: prices } = useQuery({
@@ -567,7 +586,13 @@ export function OrderEditModal({
                       li.isNew ? 'bg-green-50 border-green-200' : ''
                     }`}
                   >
-                    <span className="flex-1 font-medium text-sm">{li.product_name}</span>
+                    <span className="flex-1 flex items-center gap-2 font-medium text-sm min-w-0">
+                      <span className="truncate">{li.product_name}</span>
+                      <GramPackagingBadge
+                        gramsPerUnit={lineProductInfo?.[li.product_id]?.grams ?? null}
+                        packagingTypeName={lineProductInfo?.[li.product_id]?.typeName ?? null}
+                      />
+                    </span>
 
                     <Input
                       type="number"
