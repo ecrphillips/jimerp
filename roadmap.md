@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Enable OPS access to Shopify Debug; access tests pass, existing OPS database/function permissions confirmed, and signed-in ADMIN page loads without errors. Shipping-desk OPS session not exercised.
+
 - [x] Default post-roast blend planning and coverage to recipe-balanced whole batches; allow explicit partial-batch exceptions. Verified both planning modes against Love Hospital without creating batches; 19 tests passed.
 
 - [x] Replace inventory availability buttons with Available / All selectors and verify zero-stock filtering.

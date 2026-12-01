@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { PreviewProvider } from "@/contexts/PreviewContext";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
+import { SHOPIFY_DEBUG_ROLES } from "@/lib/shopifyAccess";
 import { InternalLayout } from "@/components/layout/InternalLayout";
 import { ClientLayout } from "@/components/layout/ClientLayout";
 import { MemberPortalLayout } from "@/components/layout/MemberPortalLayout";
@@ -351,7 +352,7 @@ const App = () => (
               </ProtectedRoute>
             } />
             <Route path="/admin/shopify-debug" element={
-              <ProtectedRoute allowedRoles={['ADMIN']}>
+              <ProtectedRoute allowedRoles={SHOPIFY_DEBUG_ROLES}>
                 <InternalLayout><ShopifyDebug /></InternalLayout>
               </ProtectedRoute>
             } />

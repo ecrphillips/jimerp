@@ -13,6 +13,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { ShopifyMappedProducts } from '@/components/orders/ShopifyMappedProducts';
 import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
 
 const sb = supabase as any;
 
@@ -42,6 +43,8 @@ async function countQuery(
 
 export default function ShopifyDebug() {
   const queryClient = useQueryClient();
+  const { authUser } = useAuth();
+  const isAdmin = authUser?.role === 'ADMIN';
 
   const sourcesQ = useQuery({
     queryKey: ['shopify-debug', 'sources'],
@@ -287,7 +290,7 @@ export default function ShopifyDebug() {
       <div>
         <h1 className="text-2xl font-bold">Shopify Debug</h1>
         <p className="text-sm text-muted-foreground">
-          Admin-only inspection &amp; seeding for Shopify integration tables.
+          Shopify imports and product mappings.
         </p>
       </div>
 
@@ -301,10 +304,14 @@ export default function ShopifyDebug() {
             <Button onClick={() => handleRunPullNow()} disabled={pulling}>
               {pulling ? 'Pulling…' : 'Run pull now'}
             </Button>
-            <Button onClick={handleInsertTestSource}>Insert test source</Button>
-            <Button variant="destructive" onClick={handleDeleteTestSources}>
-              Delete all test sources
-            </Button>
+            {isAdmin && (
+              <>
+                <Button onClick={handleInsertTestSource}>Insert test source</Button>
+                <Button variant="destructive" onClick={handleDeleteTestSources}>
+                  Delete all test sources
+                </Button>
+              </>
+            )}
           </div>
           {sourcesQ.error && (
             <p className="text-sm text-red-600">
@@ -434,9 +441,11 @@ export default function ShopifyDebug() {
           <CardTitle>Pull Log</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <Button onClick={handleInsertTestPullLog}>
-            Insert test pull log entry
-          </Button>
+          {isAdmin && (
+            <Button onClick={handleInsertTestPullLog}>
+              Insert test pull log entry
+            </Button>
+          )}
           {pullLogQ.error && (
             <p className="text-sm text-red-600">
               Error: {errMsg(pullLogQ.error)}

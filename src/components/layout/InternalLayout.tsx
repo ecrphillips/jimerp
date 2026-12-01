@@ -49,6 +49,7 @@ import { useFeedbackCount } from '@/hooks/useFeedbackCount';
 import { QuickCreateWizard } from '@/components/quick-create/QuickCreateWizard';
 import { NewRoastGroupModal } from '@/components/roast-groups/NewRoastGroupModal';
 import hiIcon from '@/assets/home-island-icon.png';
+import { SHOPIFY_DEBUG_ROLES } from '@/lib/shopifyAccess';
 
 interface InternalLayoutProps {
   children: React.ReactNode;
@@ -216,6 +217,9 @@ export function InternalLayout({ children }: InternalLayoutProps) {
               <NavGroup label="Manufacturing" icon={Factory} open={cmOpen} onOpenChange={setCmOpen}>
                 
                 <NavItem to="/orders" icon={ShoppingCart} label="Orders" onClick={closeSidebar} />
+                {authUser && SHOPIFY_DEBUG_ROLES.includes(authUser.role) && (
+                  <NavItem to="/admin/shopify-debug" icon={Wrench} label="Shopify Debug" onClick={closeSidebar} />
+                )}
                 
                 <NavItem to="/production" icon={Flame} label="Run Sheet" onClick={closeSidebar} end />
                 {authUser?.role === 'ADMIN' && (

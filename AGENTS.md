@@ -1,5 +1,7 @@
 # Architecture Rules
 
+- Share Shopify Debug's ADMIN/OPS role list between route and navigation; retain database and function role checks so shipping-desk mapping repairs never rely on UI access alone.
+
 - Commit Products FG floor counts only on blur/Enter and balance against a freshly read signed inventory ledger, not zero-clamped availability; disable controls until ledger refresh completes to prevent digit-by-digit writes and stale-count adjustments.
 
 - Share whole-batch recipe targets across blend planning, auto-plan and drawer coverage; retain per-blend partial exceptions in session state and require opt-in before editing blend consumption amounts, because demand-only coverage must not silently authorize split batches.
