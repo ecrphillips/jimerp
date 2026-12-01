@@ -217,9 +217,6 @@ export function InternalLayout({ children }: InternalLayoutProps) {
               <NavGroup label="Manufacturing" icon={Factory} open={cmOpen} onOpenChange={setCmOpen}>
                 
                 <NavItem to="/orders" icon={ShoppingCart} label="Orders" onClick={closeSidebar} />
-                {authUser && SHOPIFY_DEBUG_ROLES.includes(authUser.role) && (
-                  <NavItem to="/admin/shopify-debug" icon={Wrench} label="Shopify Debug" onClick={closeSidebar} />
-                )}
                 
                 <NavItem to="/production" icon={Flame} label="Run Sheet" onClick={closeSidebar} end />
                 {authUser?.role === 'ADMIN' && (
@@ -229,6 +226,9 @@ export function InternalLayout({ children }: InternalLayoutProps) {
                 <NavItem to="/products" icon={Package} label="Products" onClick={closeSidebar} />
                 <NavItem to="/roast-groups" icon={Coffee} label="Roast Groups" onClick={closeSidebar} />
                 <NavItem to="/product-map" icon={Network} label="Product Map" onClick={closeSidebar} />
+                {authUser && SHOPIFY_DEBUG_ROLES.includes(authUser.role) && (
+                  <NavItem to="/admin/shopify-debug" icon={Wrench} label="Shopify Debug" onClick={closeSidebar} />
+                )}
                 <NavItem to="/manufacturing/settings" icon={Settings} label="Settings" onClick={closeSidebar} />
               </NavGroup>
 
