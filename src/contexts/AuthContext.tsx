@@ -52,8 +52,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         .maybeSingle();
 
       if (roleError) {
-        console.error('Error fetching user role:', roleError);
-        return null;
+        // Transient failure (e.g. network still waking up) — not "no role".
+        throw roleError;
       }
 
       // Fetch profile
@@ -132,7 +132,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       };
     } catch (error) {
       console.error('Error in fetchUserData:', error);
-      return null;
+      throw error;
+    }
+  };
+
+  // Load the user's role/profile. A failed lookup (network down after sleep,
+  // token mid-refresh) keeps the current user and retries instead of showing
+  // "awaiting role assignment"; only a confirmed missing role clears it.
+  const lastUserIdRef = React.useRef<string | null>(null);
+  const loadUserData = async (userId: string, email: string) => {
+    for (let attempt = 0; attempt < 6; attempt++) {
+      try {
+        const data = await fetchUserData(userId, email);
+        if (lastUserIdRef.current !== userId) return;
+        setAuthUser(data);
+        return;
+      } catch {
+        await new Promise((r) => setTimeout(r, Math.min(1000 * 2 ** attempt, 15000)));
+        if (lastUserIdRef.current !== userId) return;
+      }
     }
   };
 
@@ -145,10 +163,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         
         // Defer data fetching with setTimeout to prevent deadlock
         if (session?.user) {
-          setTimeout(() => {
-            fetchUserData(session.user.id, session.user.email || '').then(setAuthUser);
-          }, 0);
+          const sameUser = lastUserIdRef.current === session.user.id;
+          lastUserIdRef.current = session.user.id;
+          // Token refreshes (e.g. waking from sleep) keep the loaded role.
+          if (!(sameUser && event === 'TOKEN_REFRESHED')) {
+            setTimeout(() => {
+              loadUserData(session.user.id, session.user.email || '').finally(() => setLoading(false));
+            }, 0);
+            return;
+          }
         } else {
+          lastUserIdRef.current = null;
           setAuthUser(null);
         }
         setLoading(false);
@@ -160,10 +185,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        fetchUserData(session.user.id, session.user.email || '').then((data) => {
-          setAuthUser(data);
-          setLoading(false);
-        });
+        lastUserIdRef.current = session.user.id;
+        loadUserData(session.user.id, session.user.email || '').finally(() => setLoading(false));
       } else {
         setLoading(false);
       }
