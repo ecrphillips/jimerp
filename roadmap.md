@@ -2,7 +2,7 @@
 
 - [x] Add a useful-data section to both My Numbers portals with program-specific manufacturing and co-roasting tables.
 - [x] Verify rolling manufacturing totals, monthly co-roasting overage, dual-program stacking, and the calculator flow. Real Oldhand and Hiyori previews loaded without errors; dual-program stacking checked with a simulated program combination; 6 tests passed.
-- [ ] Change manufacturing usage to all active orders, using ordered product volume and coffee-product charges only; verify the updated windows.
+- [x] Change manufacturing usage to all active orders, using ordered product volume and coffee-product charges only. Five tests pass; Oldhand's client preview displays all four windows from 31 real orders with no page errors.
 
 - [x] Enable OPS access to Shopify Debug; access tests pass, existing OPS database/function permissions confirmed, and signed-in ADMIN page loads without errors. Shipping-desk OPS session not exercised.
 
