@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Add a useful-data section to both My Numbers portals with program-specific manufacturing and co-roasting tables.
+- [x] Verify rolling manufacturing totals, monthly co-roasting overage, dual-program stacking, and the calculator flow. Real Oldhand and Hiyori previews loaded without errors; dual-program stacking checked with a simulated program combination; 6 tests passed.
+
 - [x] Enable OPS access to Shopify Debug; access tests pass, existing OPS database/function permissions confirmed, and signed-in ADMIN page loads without errors. Shipping-desk OPS session not exercised.
 
 - [x] Default post-roast blend planning and coverage to recipe-balanced whole batches; allow explicit partial-batch exceptions. Verified both planning modes against Love Hospital without creating batches; 19 tests passed.

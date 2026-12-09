@@ -19,6 +19,7 @@ import { OutputsPanel } from '@/components/unit-economics/OutputsPanel';
 import { CostBreakdownChart } from '@/components/unit-economics/CostBreakdownChart';
 import { ClientInputsPanel } from '@/components/client/numbers/ClientInputsPanel';
 import { RetailPriceBuilder } from '@/components/client/numbers/RetailPriceBuilder';
+import { AccountUsageDashboard } from '@/components/client/AccountUsageDashboard';
 import {
   DEFAULT_CLIENT_INPUTS, calculateClientUnitEconomics,
   type ClientUnitEconomicsInputs,
@@ -223,6 +224,7 @@ export default function ClientMyNumbers() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">My Numbers</h1>
+          <h2 className="mt-1 text-lg font-semibold">Pricing calculator</h2>
           <p className="text-sm text-muted-foreground">
             Model your unit economics on the coffee you buy from Home Island.
           </p>
@@ -312,6 +314,8 @@ export default function ClientMyNumbers() {
           />
         </div>
       </div>
+
+      <AccountUsageDashboard accountId={accountId} />
 
       {/* Hidden print container */}
       <div style={{ display: 'none' }}>

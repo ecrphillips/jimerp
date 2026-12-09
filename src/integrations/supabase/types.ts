@@ -7080,6 +7080,10 @@ export type Database = {
         Args: { p_code: string; p_date: string; p_seq: number }
         Returns: string
       }
+      get_account_usage_dashboard: {
+        Args: { p_account_id: string }
+        Returns: Json
+      }
       get_client_delete_preflight: {
         Args: { p_client_id: string }
         Returns: Json

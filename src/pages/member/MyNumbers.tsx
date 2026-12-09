@@ -29,6 +29,7 @@ import {
   useScenarios, useScenarioAutoSave, useAccountPrefills, type ScenarioRow,
 } from '@/hooks/useUnitEconomicsScenarios';
 import { TIER_RATES } from '@/components/bookings/bookingUtils';
+import { AccountUsageDashboard } from '@/components/client/AccountUsageDashboard';
 
 export default function MyNumbers() {
   const { authUser } = useAuth();
@@ -224,6 +225,7 @@ export default function MyNumbers() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">My Numbers</h1>
+          <h2 className="mt-1 text-lg font-semibold">Pricing calculator</h2>
           <p className="text-sm text-muted-foreground">
             Model your unit economics and plan your pricing.
           </p>
@@ -295,6 +297,8 @@ export default function MyNumbers() {
           />
         </div>
       </div>
+
+      <AccountUsageDashboard accountId={accountId} />
 
       {/* Hidden print container */}
       <div className="hidden">
