@@ -1,10 +1,3 @@
-import {
-  computeTaxBreakdown,
-  provinceFromAddress,
-  resolveTaxCode,
-  suggestTaxCode,
-  type TaxCode,
-} from '@/lib/salesTax';
 import { isoDateInTz } from '@/lib/timezone';
 
 export const MANUFACTURING_WINDOWS_WEEKS = [8, 13, 26, 52] as const;
@@ -12,28 +5,15 @@ export const COROAST_WINDOWS_MONTHS = [1, 3, 6, 12] as const;
 
 export interface UsageOrderLine {
   quantity_units: number;
-  shipped_quantity: number | null;
   unit_price_locked: number;
-  tax_code: string | null;
-  product_tax_code: string | null;
   grams_per_unit: number | null;
 }
 
 export interface UsageOrder {
   id: string;
-  shipped_at: string;
-  shipping_cost_cad: number | null;
-  shipping_tax_code: string | null;
-  location_address: string | null;
-  billing_address: string | null;
-  shipment: {
-    ship_to_region: string | null;
-    ship_to_country: string | null;
-    ship_to_address_line1: string | null;
-    ship_to_city: string | null;
-  } | null;
+  created_at: string;
+  status: string;
   lines: UsageOrderLine[];
-  extras: { quantity: number; unit_price: number; tax_code: string | null }[];
 }
 
 export interface UsageBooking {
@@ -90,65 +70,32 @@ const round = (value: number, decimals: number) => {
   return Math.round((value + Number.EPSILON) * factor) / factor;
 };
 
-function shippedUnits(line: UsageOrderLine): number {
-  return Math.max(0, finite(line.shipped_quantity ?? line.quantity_units));
-}
-
-/** Weight and all-in charges for one shipped order, using actual shipped units. */
+/** Ordered coffee weight and product-line charges for one active order. */
 export function manufacturingOrderUsage(order: UsageOrder): { volumeKg: number; totalCost: number } {
-  const shipment = order.shipment;
-  const province =
-    provinceFromAddress(shipment?.ship_to_region) ??
-    provinceFromAddress([shipment?.ship_to_address_line1, shipment?.ship_to_city].filter(Boolean).join(', ')) ??
-    provinceFromAddress(order.location_address) ??
-    provinceFromAddress(order.billing_address);
-  const fallback = suggestTaxCode(province, shipment?.ship_to_country);
-
-  let grams = 0;
-  const taxableLines = order.lines.map((line) => {
-    const units = shippedUnits(line);
-    const size = finite(line.grams_per_unit);
-    if (size > 0) grams += units * size;
-    return {
-      amount: units * finite(line.unit_price_locked),
-      taxCode: resolveTaxCode(line.tax_code ?? line.product_tax_code, fallback),
-    };
-  });
-
-  for (const extra of order.extras) {
-    taxableLines.push({
-      amount: finite(extra.quantity) * finite(extra.unit_price),
-      taxCode: resolveTaxCode(extra.tax_code ?? 'NONE', fallback),
-    });
-  }
-
-  if (order.shipping_cost_cad != null) {
-    taxableLines.push({
-      amount: finite(order.shipping_cost_cad),
-      taxCode: resolveTaxCode(order.shipping_tax_code ?? fallback.code, fallback) as TaxCode,
-    });
-  }
-
-  return {
-    volumeKg: grams / 1000,
-    totalCost: computeTaxBreakdown(taxableLines).total,
-  };
+  return order.lines.reduce((usage, line) => {
+    const units = Math.max(0, finite(line.quantity_units));
+    usage.volumeKg += units * Math.max(0, finite(line.grams_per_unit)) / 1000;
+    usage.totalCost += units * finite(line.unit_price_locked);
+    return usage;
+  }, { volumeKg: 0, totalCost: 0 });
 }
 
 export function summarizeManufacturingUsage(
   orders: UsageOrder[],
   now = new Date(),
 ): ManufacturingUsageRow[] {
-  const withUsage = orders.map((order) => ({
-    shippedAt: new Date(order.shipped_at).getTime(),
-    ...manufacturingOrderUsage(order),
-  }));
+  const withUsage = orders
+    .filter((order) => order.status !== 'CANCELLED')
+    .map((order) => ({
+      orderedAt: new Date(order.created_at).getTime(),
+      ...manufacturingOrderUsage(order),
+    }));
 
   return MANUFACTURING_WINDOWS_WEEKS.map((weeks) => {
     const start = now.getTime() - weeks * 7 * 24 * 60 * 60 * 1000;
     const end = now.getTime();
     const inWindow = withUsage.filter((order) =>
-      Number.isFinite(order.shippedAt) && order.shippedAt >= start && order.shippedAt <= end,
+      Number.isFinite(order.orderedAt) && order.orderedAt >= start && order.orderedAt <= end,
     );
     return {
       weeks,

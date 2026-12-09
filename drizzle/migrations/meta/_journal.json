@@ -169,6 +169,13 @@
       "when": 1796850012160,
       "tag": "0023_account_usage_dashboard_vancouver_dates",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796850426277,
+      "tag": "0024_account_usage_active_product_totals",
+      "breakpoints": true
     }
   ]
 }

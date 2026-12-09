@@ -68,7 +68,7 @@ export function AccountUsageDashboard({ accountId }: { accountId: string }) {
                   <Coffee className="h-5 w-5 text-primary" />
                   <CardTitle className="text-lg">Manufacturing</CardTitle>
                 </div>
-                <CardDescription>Shipped coffee volume and total order cost.</CardDescription>
+                <CardDescription>Ordered coffee volume and product cost for active orders.</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="overflow-x-auto">
@@ -96,7 +96,7 @@ export function AccountUsageDashboard({ accountId }: { accountId: string }) {
                   </table>
                 </div>
                 <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-                  Rolling windows end today. Volume uses shipped quantities. Cost includes coffee, shipping, additional items and applicable taxes.
+                  Rolling windows end today and use order dates. Includes submitted, in-progress and shipped orders. Volume uses ordered quantities; cost covers coffee products only, before shipping, additional items and taxes.
                 </p>
               </CardContent>
             </Card>

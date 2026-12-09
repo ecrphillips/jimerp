@@ -8,17 +8,12 @@ import {
 
 const NOW = new Date('2026-12-09T20:56:00Z');
 
-function order(id: string, shippedAt: string, overrides: Partial<UsageOrder> = {}): UsageOrder {
+function order(id: string, createdAt: string, overrides: Partial<UsageOrder> = {}): UsageOrder {
   return {
     id,
-    shipped_at: shippedAt,
-    shipping_cost_cad: null,
-    shipping_tax_code: null,
-    location_address: null,
-    billing_address: null,
-    shipment: null,
+    created_at: createdAt,
+    status: 'SUBMITTED',
     lines: [],
-    extras: [],
     ...overrides,
   };
 }
@@ -26,59 +21,52 @@ function order(id: string, shippedAt: string, overrides: Partial<UsageOrder> = {
 function line(overrides: Partial<UsageOrder['lines'][number]> = {}): UsageOrder['lines'][number] {
   return {
     quantity_units: 1,
-    shipped_quantity: null,
     unit_price_locked: 10,
-    tax_code: 'NONE',
-    product_tax_code: null,
     grams_per_unit: 250,
     ...overrides,
   };
 }
 
 describe('manufacturing usage dashboard', () => {
-  it('uses actual shipped units and includes shipping, extras and taxes', () => {
-    const usage = manufacturingOrderUsage(order('a', '2026-11-15T12:00:00Z', {
-      lines: [line({ quantity_units: 10, shipped_quantity: 8, grams_per_unit: 250, unit_price_locked: 10 })],
+  it('uses full ordered coffee units and excludes shipping, extras and taxes', () => {
+    const orderWithOtherCharges = {
+      ...order('a', '2026-11-15T12:00:00Z'),
+      lines: [{ ...line({ quantity_units: 10, grams_per_unit: 250, unit_price_locked: 10 }), shipped_quantity: 8, tax_code: 'GST5' }],
       extras: [{ quantity: 2, unit_price: 5, tax_code: 'NONE' }],
       shipping_cost_cad: 20,
       shipping_tax_code: 'GST5',
-    }));
+    };
 
-    expect(usage.volumeKg).toBe(2);
-    // 8 × $10 + $10 extras + $20 shipping + $1 shipping tax.
-    expect(usage.totalCost).toBe(111);
+    const usage = manufacturingOrderUsage(orderWithOtherCharges);
+    expect(usage.volumeKg).toBe(2.5);
+    expect(usage.totalCost).toBe(100);
   });
 
-  it('resolves province-based product tax from the shipment', () => {
-    const usage = manufacturingOrderUsage(order('on', '2026-11-15T12:00:00Z', {
-      shipment: { ship_to_region: 'ON', ship_to_country: 'CA', ship_to_address_line1: null, ship_to_city: null },
-      lines: [line({ quantity_units: 1, unit_price_locked: 100, tax_code: 'BY_PROVINCE' })],
-    }));
-    expect(usage.totalCost).toBe(113);
-  });
-
-  it('summarizes the exact 8, 13, 26 and 52 week rolling windows', () => {
+  it('summarizes active orders in the exact 8, 13, 26 and 52 week rolling windows', () => {
     const recent = order('recent', '2026-11-11T20:56:00Z', {
       lines: [line({ quantity_units: 8, grams_per_unit: 250 })],
-      shipping_cost_cad: 20,
-      shipping_tax_code: 'GST5',
-      extras: [{ quantity: 2, unit_price: 5, tax_code: 'NONE' }],
     });
     const tenWeeks = order('ten', '2026-09-30T20:56:00Z', {
+      status: 'IN_PRODUCTION',
       lines: [line({ quantity_units: 2, grams_per_unit: 1000, unit_price_locked: 20 })],
     });
     const thirtyWeeks = order('thirty', '2026-05-06T20:56:00Z', {
-      lines: [line({ quantity_units: 1, grams_per_unit: 500, unit_price_locked: 10, tax_code: 'GST5' })],
+      status: 'SHIPPED',
+      lines: [line({ quantity_units: 1, grams_per_unit: 500, unit_price_locked: 10 })],
+    });
+    const cancelled = order('cancelled', '2026-12-01T20:56:00Z', {
+      status: 'CANCELLED',
+      lines: [line({ quantity_units: 100, grams_per_unit: 1000 })],
     });
     const tooOld = order('old', '2025-11-01T20:56:00Z', {
       lines: [line({ quantity_units: 100, grams_per_unit: 1000 })],
     });
 
-    expect(summarizeManufacturingUsage([recent, tenWeeks, thirtyWeeks, tooOld], NOW)).toEqual([
-      { weeks: 8, volumeKg: 2, totalCost: 111 },
-      { weeks: 13, volumeKg: 4, totalCost: 151 },
-      { weeks: 26, volumeKg: 4, totalCost: 151 },
-      { weeks: 52, volumeKg: 4.5, totalCost: 161.5 },
+    expect(summarizeManufacturingUsage([recent, tenWeeks, thirtyWeeks, cancelled, tooOld], NOW)).toEqual([
+      { weeks: 8, volumeKg: 2, totalCost: 80 },
+      { weeks: 13, volumeKg: 4, totalCost: 120 },
+      { weeks: 26, volumeKg: 4, totalCost: 120 },
+      { weeks: 52, volumeKg: 4.5, totalCost: 130 },
     ]);
   });
 });
