@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Make My Numbers expand into Pricing calculator and Useful data in both portal menus, with each section directly visible.
+- [x] Verify menu expansion/collapse, active links, direct usage links, refresh, and existing calculator controls in Oldhand and Hiyori staff previews. Both pass; brief profile-network retries appeared during page changes without blocking navigation.
+
 - [x] Add a useful-data section to both My Numbers portals with program-specific manufacturing and co-roasting tables.
 - [x] Verify rolling manufacturing totals, monthly co-roasting overage, dual-program stacking, and the calculator flow. Real Oldhand and Hiyori previews loaded without errors; dual-program stacking checked with a simulated program combination; 6 tests passed.
 - [x] Change manufacturing usage to all active orders, using ordered product volume and coffee-product charges only. Five tests pass; Oldhand's client preview displays all four windows from 31 real orders with no page errors.

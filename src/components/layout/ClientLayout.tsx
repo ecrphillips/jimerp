@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { usePreview } from '@/contexts/PreviewContext';
 import { Button } from '@/components/ui/button';
 import { AccountSheet } from '@/components/account/AccountSheet';
+import { MyNumbersNavGroup } from './MyNumbersNavGroup';
 import {
   Home,
   PlusCircle,
@@ -84,7 +85,9 @@ export function ClientLayout({ children }: ClientLayoutProps) {
             <ul className="space-y-1 px-3">
               {navItems.map((item) => (
                 <li key={item.to}>
-                  <NavLink
+                  {item.to === numbersNavItem.to ? (
+                    <ul><MyNumbersNavGroup to={item.to} onNavigate={() => setSidebarOpen(false)} /></ul>
+                  ) : <NavLink
                     to={item.to}
                     end={'end' in item ? Boolean(item.end) : false}
                     onClick={() => setSidebarOpen(false)}
@@ -97,7 +100,7 @@ export function ClientLayout({ children }: ClientLayoutProps) {
                   >
                     <item.icon className="h-5 w-5" />
                     {item.label}
-                  </NavLink>
+                  </NavLink>}
                 </li>
               ))}
             </ul>

@@ -29,9 +29,16 @@ import {
   useScenarios, useScenarioAutoSave, useAccountPrefills, type ScenarioRow,
 } from '@/hooks/useUnitEconomicsScenarios';
 import { TIER_RATES } from '@/components/bookings/bookingUtils';
-import { AccountUsageDashboard } from '@/components/client/AccountUsageDashboard';
+import { MyNumbersUsagePage } from '@/components/client/MyNumbersUsagePage';
 
 export default function MyNumbers() {
+  const [searchParams] = useSearchParams();
+  return searchParams.get('section') === 'usage'
+    ? <MyNumbersUsagePage homePath="/member-portal" />
+    : <MemberPricingCalculator />;
+}
+
+function MemberPricingCalculator() {
   const { authUser } = useAuth();
   const { previewAccountId, isPreviewMode } = usePreview();
   const accountId = previewAccountId ?? authUser?.accountId ?? null;
@@ -297,8 +304,6 @@ export default function MyNumbers() {
           />
         </div>
       </div>
-
-      <AccountUsageDashboard accountId={accountId} />
 
       {/* Hidden print container */}
       <div className="hidden">

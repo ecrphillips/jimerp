@@ -1,5 +1,7 @@
 # Architecture Rules
 
+- Share My Numbers navigation and the standalone usage page across both portals; select calculator or usage with the section URL parameter while preserving scenario parameters, because data must be directly accessible without mounting calculator workflows.
+
 - Share Shopify Debug's ADMIN/OPS role list between route and navigation; retain database and function role checks so shipping-desk mapping repairs never rely on UI access alone.
 
 - Commit Products FG floor counts only on blur/Enter and balance against a freshly read signed inventory ledger, not zero-clamped availability; disable controls until ledger refresh completes to prevent digit-by-digit writes and stale-count adjustments.

@@ -12,7 +12,7 @@ import {
   type AccountUsageData,
 } from '@/lib/accountUsageDashboard';
 
-export function AccountUsageDashboard({ accountId }: { accountId: string }) {
+export function AccountUsageDashboard({ accountId, standalone = false }: { accountId: string; standalone?: boolean }) {
   const { suffix, weightToDisplay } = useWeightUnit();
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ['account-usage-dashboard', accountId],
@@ -37,7 +37,7 @@ export function AccountUsageDashboard({ accountId }: { accountId: string }) {
   const showCoroasting = data?.programs.includes('COROASTING') ?? false;
 
   return (
-    <section className="mt-8 space-y-4 border-t pt-8" aria-labelledby="useful-data-heading">
+    <section className={standalone ? 'space-y-4' : 'mt-8 space-y-4 border-t pt-8'} aria-labelledby="useful-data-heading">
       <div className="flex items-start gap-3">
         <div className="rounded-lg bg-primary/10 p-2 text-primary">
           <BarChart3 className="h-5 w-5" />

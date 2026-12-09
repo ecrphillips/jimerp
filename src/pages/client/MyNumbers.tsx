@@ -19,7 +19,7 @@ import { OutputsPanel } from '@/components/unit-economics/OutputsPanel';
 import { CostBreakdownChart } from '@/components/unit-economics/CostBreakdownChart';
 import { ClientInputsPanel } from '@/components/client/numbers/ClientInputsPanel';
 import { RetailPriceBuilder } from '@/components/client/numbers/RetailPriceBuilder';
-import { AccountUsageDashboard } from '@/components/client/AccountUsageDashboard';
+import { MyNumbersUsagePage } from '@/components/client/MyNumbersUsagePage';
 import {
   DEFAULT_CLIENT_INPUTS, calculateClientUnitEconomics,
   type ClientUnitEconomicsInputs,
@@ -49,6 +49,13 @@ function seedFromPrefills(base: ClientUnitEconomicsInputs, prefills: ClientPrefi
 }
 
 export default function ClientMyNumbers() {
+  const [searchParams] = useSearchParams();
+  return searchParams.get('section') === 'usage'
+    ? <MyNumbersUsagePage homePath="/portal" />
+    : <ClientPricingCalculator />;
+}
+
+function ClientPricingCalculator() {
   const { authUser } = useAuth();
   const { previewAccountId, isPreviewMode } = usePreview();
   const accountId = previewAccountId ?? authUser?.accountId ?? null;
@@ -314,8 +321,6 @@ export default function ClientMyNumbers() {
           />
         </div>
       </div>
-
-      <AccountUsageDashboard accountId={accountId} />
 
       {/* Hidden print container */}
       <div style={{ display: 'none' }}>

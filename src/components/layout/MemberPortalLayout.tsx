@@ -5,6 +5,7 @@ import { usePreview } from '@/contexts/PreviewContext';
 import { Button } from '@/components/ui/button';
 import { AccountSheet } from '@/components/account/AccountSheet';
 import { ProspectSignupBanner } from '@/components/prospect/ProspectSignupBanner';
+import { MyNumbersNavGroup } from './MyNumbersNavGroup';
 import { CalendarDays, BarChart3, User, LogOut, Menu, X, Eye, Calculator } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import hiIcon from '@/assets/home-island-icon.png';
@@ -82,7 +83,9 @@ export function MemberPortalLayout({ children }: MemberPortalLayoutProps) {
             <ul className="space-y-1 px-3">
               {visibleNavItems.map((item) => (
                 <li key={item.to}>
-                  <NavLink
+                  {item.to === '/member-portal/numbers' ? (
+                    <ul><MyNumbersNavGroup to={item.to} onNavigate={() => setSidebarOpen(false)} /></ul>
+                  ) : <NavLink
                     to={item.to}
                     end={'end' in item ? item.end : false}
                     onClick={() => setSidebarOpen(false)}
@@ -95,7 +98,7 @@ export function MemberPortalLayout({ children }: MemberPortalLayoutProps) {
                   >
                     <item.icon className="h-5 w-5" />
                     {item.label}
-                  </NavLink>
+                  </NavLink>}
                 </li>
               ))}
             </ul>
