@@ -437,7 +437,12 @@ export function RoastTab({ dateFilterConfig, today }: RoastTabProps) {
             : b.roast_group === roast_group
         )
       );
-      const isCompleted = net_demand_kg === 0 && hasActivity && !hasPlanned;
+      // Roasted component batches still waiting to be blended keep the blend
+      // drawer open so its "Blend batches" action stays reachable.
+      const hasUnblendedHolds = (batches ?? []).some(
+        b => b.status === 'ROASTED' && b.planned_for_blend_roast_group === roast_group && !b.consumed_by_blend_at
+      );
+      const isCompleted = net_demand_kg === 0 && hasActivity && !hasPlanned && !hasUnblendedHolds;
       
       return {
         roast_group,
