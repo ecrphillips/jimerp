@@ -176,6 +176,13 @@
       "when": 1796850426277,
       "tag": "0024_account_usage_active_product_totals",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797016652508,
+      "tag": "0025_pack_extra_units_to_stock",
+      "breakpoints": true
     }
   ]
 }

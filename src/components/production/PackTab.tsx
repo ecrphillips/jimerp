@@ -26,6 +26,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { Package, Layers, GripVertical, RotateCcw, ChevronDown, ChevronRight, ChevronsUpDown, Printer } from 'lucide-react';
 import { printPackList } from './printPackList';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { splitPackLine } from '@/lib/packLineSplit';
 import { BlendHoldsPanel } from './BlendHoldsPanel';
 import { Link } from 'react-router-dom';
@@ -609,8 +610,18 @@ export function PackTab({ dateFilterConfig, today }: PackTabProps) {
   });
   const allocationByLine = useMemo(() => new Map(lineAllocations.map(row => [row.order_line_item_id, row])), [lineAllocations]);
 
-  const updateLinePacking = async (lineIds: string[], units: number) => {
-    const { error } = await supabase.rpc('update_pack_line_units', { p_line_ids: lineIds, p_new_units: units });
+  const [overPack, setOverPack] = useState<{ total: number; demand: number; label: string; resolve: (ok: boolean) => void } | null>(null);
+  const updateLinePacking = async (lineIds: string[], units: number, demandUnits?: number, label = 'units') => {
+    let rpc;
+    if (demandUnits !== undefined && units > demandUnits) {
+      const ok = await new Promise<boolean>((resolve) => setOverPack({ total: units, demand: demandUnits, label, resolve }));
+      setOverPack(null);
+      if (!ok) throw new Error('cancelled');
+      rpc = supabase.rpc('pack_lines_with_extra', { p_line_ids: lineIds, p_line_units: demandUnits, p_extra_units: units - demandUnits });
+    } else {
+      rpc = supabase.rpc('update_pack_line_units', { p_line_ids: lineIds, p_new_units: units });
+    }
+    const { error } = await rpc;
     if (error) { toast.error(error.message); throw error; }
     await Promise.all(['pack-line-allocations', 'order-pack-holds', 'order-pack-lines', 'packing-runs', 'authoritative-packing-runs', 'authoritative-wip-ledger', 'authoritative-fg-ledger', 'inventory-ledger-wip', 'inventory-ledger-fg'].map(key => queryClient.invalidateQueries({ queryKey: [key] })));
   };
@@ -1348,6 +1359,22 @@ export function PackTab({ dateFilterConfig, today }: PackTabProps) {
           )}
         </CardContent>
       </Card>
+      <AlertDialog open={!!overPack} onOpenChange={(open) => { if (!open) overPack?.resolve(false); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Packed more than ordered?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {overPack && <>You entered {overPack.total} {overPack.label}. {overPack.demand} will fill the order and {overPack.total - overPack.demand} extra will go to FG inventory. Roasted coffee (WIP) is used for all {overPack.total}.</>}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => overPack?.resolve(false)}>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => overPack?.resolve(true)}>
+              {overPack ? `Confirm ${overPack.demand} + ${overPack.total - overPack.demand} to stock` : 'Confirm'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

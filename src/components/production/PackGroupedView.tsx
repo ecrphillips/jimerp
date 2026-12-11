@@ -102,7 +102,7 @@ interface PackGroupedViewProps {
     roastGroupKey: string,
     previousUnits: number,
   ) => Promise<void>;
-  onUpdateLineUnits: (lineIds: string[], units: number) => Promise<void>;
+  onUpdateLineUnits: (lineIds: string[], units: number, demandUnits?: number, label?: string) => Promise<void>;
   onEditingChange: (productId: string, isEditing: boolean) => void;
 }
 
@@ -280,7 +280,7 @@ function LeafRow({
             <InlinePackingControl
               unitLabel={leaf.caseUnits ? 'case' : 'bag'}
               value={effectivePacked}
-              onCommit={(v) => onUpdateLineUnits(leaf.lineIds, v)}
+              onCommit={(v) => onUpdateLineUnits(leaf.lineIds, v, leaf.units, leaf.caseUnits ? 'cases' : 'units')}
               onEditingChange={(editing) => onEditingChange(pid, editing)}
               isComplete={isComplete}
               fillValue={leaf.units}

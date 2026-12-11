@@ -7267,6 +7267,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      pack_lines_with_extra: {
+        Args: {
+          p_extra_units: number
+          p_line_ids: string[]
+          p_line_units: number
+        }
+        Returns: undefined
+      }
       profile_is_on_my_account: {
         Args: { _profile_user_id: string }
         Returns: boolean
