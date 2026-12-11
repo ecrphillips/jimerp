@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Replace Add Batch’s manual-order dropdown with an A–Z searchable list of all roast groups and per-group multi-batch rows.
+- [x] Test sorting, validation and multi-group batch expansion, then verify the modal in the signed-in roast-plan preview without creating real batches. Six tests pass; all 72 groups appeared A–Z and a two-group/five-batch submission used the correct sizes and machines with no browser errors. The final save was intercepted.
+
 - [x] Make My Numbers expand into Pricing calculator and Useful data in both portal menus, with each section directly visible.
 - [x] Verify menu expansion/collapse, active links, direct usage links, refresh, and existing calculator controls in Oldhand and Hiyori staff previews. Both pass; brief profile-network retries appeared during page changes without blocking navigation.
 

@@ -29,15 +29,12 @@ import { toast } from 'sonner';
 import { Flame, Plus, Check, Zap, Clock, Settings, Sparkles, Package, Layers } from 'lucide-react';
 import { RoastGroupDrawer } from './RoastGroupDrawer';
 import { WipFgAdjustModal } from './WipFgAdjustModal';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { createOrReuseRoastGroup } from '@/lib/roastGroupCreation';
+import { AddBatchesModal } from './AddBatchesModal';
 import { computeRoastCoverage } from '@/lib/roastCoverage';
 import { planBlendBatches } from '@/lib/blendBatchPlanning';
 import { useBlendBatchModes } from '@/hooks/useBlendBatchMode';
 import { PlanBlendBatchesModal } from './PlanBlendBatchesModal';
 import { BlendExecuteModal } from './BlendExecuteModal';
-import { DepletionWarningModal, executeDepletionSwaps, type DepletionSwap } from './DepletionWarningModal';
-import { evaluateMultiRoastGroupImpacts, type MultiRgImpact } from '@/hooks/useGreenLotDepletion';
 import type { DateFilterConfig } from './types';
 // Use AUTHORITATIVE inventory hooks - computed from source-of-truth tables
 import { useAuthoritativeWip, useAuthoritativeRoastDemand } from '@/hooks/useAuthoritativeInventory';
@@ -130,39 +127,9 @@ export function RoastTab({ dateFilterConfig, today }: RoastTabProps) {
   // WIP/FG adjustment modal state
   const [wipFgModalGroup, setWipFgModalGroup] = useState<string | null>(null);
   
-  // Add batch modal state
+  // Add batches modal state
   const [showAddBatchModal, setShowAddBatchModal] = useState(false);
-  const [addBatchRgKey, setAddBatchRgKey] = useState('');
-  
-  const [addBatchInputKg, setAddBatchInputKg] = useState('');
-  const [addBatchYieldLoss, setAddBatchYieldLoss] = useState('');
-  const [addBatchRoaster, setAddBatchRoaster] = useState<'SAMIAC' | 'LORING' | ''>('');
-  const [addBatchCropster, setAddBatchCropster] = useState('');
-  const [addBatchMode, setAddBatchMode] = useState<'existing' | 'new'>('existing');
-  const [addBatchSaving, setAddBatchSaving] = useState(false);
-  const [addBatchNewName, setAddBatchNewName] = useState('');
-
-  const resetAddBatchModal = () => {
-    setShowAddBatchModal(false);
-    setAddBatchRgKey('');
-    setAddBatchNewName('');
-    setAddBatchInputKg('');
-    setAddBatchYieldLoss('');
-    setAddBatchRoaster('');
-    setAddBatchCropster('');
-    setAddBatchMode('existing');
-    setAddBatchSaving(false);
-  };
-
-  // Depletion warning modal state (Add Batch flow)
-  const [depletionState, setDepletionState] = useState<{
-    roastGroupKey: string;
-    roastGroupDisplayName: string;
-    impacts: MultiRgImpact[];
-    pctByLinkId: Record<string, number | null>;
-    proceedFn: (swaps: DepletionSwap[]) => Promise<void>;
-  } | null>(null);
-  const [depletionProceeding, setDepletionProceeding] = useState(false);
+  const [addBatchInitialRoastGroup, setAddBatchInitialRoastGroup] = useState<string>();
   
   // Blend planning modal state
   const [blendPlanModal, setBlendPlanModal] = useState<{
@@ -202,21 +169,6 @@ export function RoastTab({ dateFilterConfig, today }: RoastTabProps) {
     }
     return map;
   }, [roastGroupsConfig]);
-
-  // Prefill Add Batch input kg + yield loss from the selected roast group's config.
-  // For "new" mode (no config yet), fall back to 20 kg / 16% defaults.
-  useEffect(() => {
-    if (!showAddBatchModal) return;
-    if (addBatchMode === 'existing') {
-      if (!addBatchRgKey) return;
-      const cfg = configByGroup[addBatchRgKey];
-      setAddBatchInputKg(String(cfg?.standard_batch_kg ?? 20));
-      setAddBatchYieldLoss(String(cfg?.expected_yield_loss_pct ?? 16));
-    } else {
-      setAddBatchInputKg('20');
-      setAddBatchYieldLoss('16');
-    }
-  }, [showAddBatchModal, addBatchMode, addBatchRgKey, configByGroup]);
 
   // Fetch roast group components (blend recipes)
   const { data: roastGroupComponents } = useRoastGroupComponents();
@@ -1160,7 +1112,10 @@ export function RoastTab({ dateFilterConfig, today }: RoastTabProps) {
                 </ToggleGroup>
               </div>
               
-              <Button variant="outline" size="sm" onClick={() => setShowAddBatchModal(true)}>
+              <Button variant="outline" size="sm" onClick={() => {
+                setAddBatchInitialRoastGroup(undefined);
+                setShowAddBatchModal(true);
+              }}>
                 <Plus className="h-4 w-4 mr-1" />
                 Add Batch
               </Button>
@@ -1288,7 +1243,7 @@ export function RoastTab({ dateFilterConfig, today }: RoastTabProps) {
                               netDemandKg: group.net_demand_kg,
                             })}
                             onPlanDirectBatch={() => {
-                              setAddBatchRgKey(group.roast_group);
+                              setAddBatchInitialRoastGroup(group.roast_group);
                               setShowAddBatchModal(true);
                             }}
                             onPlanSuggestedBatches={() => handleCreateSuggestedBatches(group.roast_group, group.net_demand_kg)}
@@ -1470,7 +1425,7 @@ export function RoastTab({ dateFilterConfig, today }: RoastTabProps) {
                           netDemandKg: 0,
                         })}
                         onPlanDirectBatch={() => {
-                          setAddBatchRgKey(roastGroup);
+                          setAddBatchInitialRoastGroup(roastGroup);
                           setShowAddBatchModal(true);
                         }}
                         onBlendBatches={() => setBlendExecuteModal({
@@ -1699,288 +1654,16 @@ export function RoastTab({ dateFilterConfig, today }: RoastTabProps) {
           today={today}
         />
       )}
-      {/* Add Batch Modal */}
-      <Dialog open={showAddBatchModal} onOpenChange={(open) => {
-        if (!open) resetAddBatchModal();
-      }}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Add Batch</DialogTitle>
-          </DialogHeader>
-          
-          {/* Mode selector tiles */}
-          <div className="grid grid-cols-2 gap-2">
-            {([
-              { key: 'existing' as const, label: 'Existing roast group' },
-              { key: 'new' as const, label: 'New roast group' },
-            ]).map(({ key, label }) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setAddBatchMode(key)}
-                className={`border rounded-lg p-3 cursor-pointer text-sm text-left transition-colors ${
-                  addBatchMode === key
-                    ? 'border-primary bg-accent'
-                    : 'border-border hover:bg-accent/30'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className="space-y-4 mt-2">
-            {/* Mode-specific fields */}
-            {addBatchMode === 'existing' && (
-              <div className="space-y-2">
-                <Label>Roast Group</Label>
-                <Select value={addBatchRgKey} onValueChange={setAddBatchRgKey}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select roast group…" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(roastGroupsConfig ?? [])
-                      // Post-roast blends are never roasted directly — their
-                      // component coffees are planned via "Plan batches".
-                      .filter((rg) => !(rg.is_blend && rg.blend_type !== 'PRE_ROAST'))
-                      .map((rg) => (
-                      <SelectItem key={rg.roast_group} value={rg.roast_group}>
-                        {rg.display_name ?? rg.roast_group}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
-            {addBatchMode === 'new' && (
-              <div className="space-y-2">
-                <Label>Roast group name</Label>
-                <Input
-                  value={addBatchNewName}
-                  onChange={(e) => setAddBatchNewName(e.target.value)}
-                  placeholder="e.g. Colombia Huila"
-                />
-              </div>
-            )}
-
-
-
-            {/* Input & yield loss */}
-            {(() => {
-              const inputNum = parseFloat(addBatchInputKg);
-              const yieldNum = parseFloat(addBatchYieldLoss);
-              const validInput = Number.isFinite(inputNum) && inputNum > 0;
-              const validYield = Number.isFinite(yieldNum) && yieldNum >= 0 && yieldNum < 100;
-              const expectedOutput = validInput && validYield ? inputNum * (1 - yieldNum / 100) : null;
-              return (
-                <>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label>Input (kg green)</Label>
-                      <Input
-                        type="number"
-                        value={addBatchInputKg}
-                        onChange={(e) => setAddBatchInputKg(e.target.value)}
-                        placeholder="e.g. 20"
-                        min={0}
-                        step="0.1"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Expected yield loss (%)</Label>
-                      <Input
-                        type="number"
-                        value={addBatchYieldLoss}
-                        onChange={(e) => setAddBatchYieldLoss(e.target.value)}
-                        placeholder="e.g. 16"
-                        min={0}
-                        max={99}
-                        step="0.1"
-                      />
-                    </div>
-                  </div>
-                  <div className="text-sm text-muted-foreground bg-muted/40 rounded-md px-3 py-2">
-                    {expectedOutput !== null
-                      ? <>Expected output: <span className="font-semibold text-foreground">{expectedOutput.toFixed(2)} kg</span> roasted</>
-                      : <>Enter input kg and yield loss % to see expected output.</>}
-                  </div>
-                </>
-              );
-            })()}
-
-            <div className="space-y-2">
-              <Label>Roaster</Label>
-              <RadioGroup
-                value={addBatchRoaster}
-                onValueChange={(val) => setAddBatchRoaster(val as 'SAMIAC' | 'LORING' | '')}
-                className="flex gap-4"
-              >
-                <div className="flex items-center gap-1.5">
-                  <RadioGroupItem value="SAMIAC" id="ab-samiac" />
-                  <Label htmlFor="ab-samiac" className="cursor-pointer text-sm">Samiac</Label>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <RadioGroupItem value="LORING" id="ab-loring" />
-                  <Label htmlFor="ab-loring" className="cursor-pointer text-sm">Loring</Label>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <RadioGroupItem value="" id="ab-either" />
-                  <Label htmlFor="ab-either" className="cursor-pointer text-sm">Either</Label>
-                </div>
-              </RadioGroup>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Cropster batch ID</Label>
-              <Input
-                value={addBatchCropster}
-                onChange={(e) => setAddBatchCropster(e.target.value)}
-                placeholder="Optional"
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-2 mt-4">
-            <Button variant="outline" onClick={resetAddBatchModal}>
-              Cancel
-            </Button>
-            <Button
-              disabled={
-                addBatchSaving ||
-                (addBatchMode === 'existing' && !addBatchRgKey) ||
-                (addBatchMode === 'new' && !addBatchNewName.trim())
-              }
-              onClick={async () => {
-                setAddBatchSaving(true);
-                try {
-                  let roastGroupKey: string;
-                  let isNewlyCreated = false;
-
-                  if (addBatchMode === 'existing') {
-                    roastGroupKey = addBatchRgKey;
-                  } else {
-                    const displayName = addBatchNewName.trim();
-                    const result = await createOrReuseRoastGroup({
-                      displayName,
-                      isBlend: false,
-                      origin: null,
-                    });
-                    if (result.error) {
-                      toast.error(result.error);
-                      return;
-                    }
-                    roastGroupKey = result.roastGroupKey;
-                    isNewlyCreated = true;
-                    queryClient.invalidateQueries({ queryKey: ['roast-groups-config'] });
-                  }
-
-                  const inputKg = addBatchInputKg ? parseFloat(addBatchInputKg) : 0;
-                  const yieldLoss = addBatchYieldLoss ? parseFloat(addBatchYieldLoss) : 0;
-                  if (!inputKg || inputKg <= 0) {
-                    toast.error('Input kg is required.');
-                    setAddBatchSaving(false);
-                    return;
-                  }
-                  if (!(yieldLoss >= 0 && yieldLoss < 100)) {
-                    toast.error('Yield loss % must be between 0 and 99.');
-                    setAddBatchSaving(false);
-                    return;
-                  }
-                  const plannedKg = inputKg * (1 - yieldLoss / 100);
-
-                  const performInsert = async (swaps: DepletionSwap[] = []) => {
-                    const { error } = await supabase.from('roasted_batches').insert({
-                      roast_group: roastGroupKey,
-                      target_date: today,
-                      planned_output_kg: inputKg,
-                      actual_output_kg: 0,
-                      status: 'PLANNED' as const,
-                      assigned_roaster: addBatchRoaster || null,
-                      cropster_batch_id: addBatchCropster.trim() || null,
-                      created_by: user?.id,
-                    });
-                    if (error) throw error;
-
-                    if (swaps.length > 0) {
-                      await executeDepletionSwaps(swaps);
-                      queryClient.invalidateQueries({ queryKey: ['roast-group-lot-links', roastGroupKey] });
-                      queryClient.invalidateQueries({ queryKey: ['depletion-links', roastGroupKey] });
-                    }
-
-                    toast.success(swaps.length > 0 ? `Batch added — ${swaps.length} successor swap(s) applied` : 'Batch added');
-                    queryClient.invalidateQueries({ queryKey: ['roasted-batches'] });
-                    resetAddBatchModal();
-                  };
-
-                  // Guard: roastGroupKey must be a known group
-                  if (addBatchMode === 'existing') {
-                    const known = (roastGroupsConfig ?? []).some(rg => rg.roast_group === roastGroupKey);
-                    if (!known) {
-                      toast.error('Roast group selection is invalid — please re-select and try again.');
-                      setAddBatchSaving(false);
-                      return;
-                    }
-                  }
-
-                  // Skip depletion check for brand-new groups (no links yet)
-                  if (!isNewlyCreated) {
-                    const { impacts, pctByLinkId } = await evaluateMultiRoastGroupImpacts([
-                      { roastGroup: roastGroupKey, newPlannedOutputKg: inputKg },
-                    ]);
-                    if (impacts.length > 0) {
-                      const rgDisplay = configByGroup[roastGroupKey]?.display_name ?? roastGroupKey;
-                      setDepletionState({
-                        roastGroupKey,
-                        roastGroupDisplayName: rgDisplay,
-                        impacts,
-                        pctByLinkId,
-                        proceedFn: performInsert,
-                      });
-                      setAddBatchSaving(false);
-                      return;
-                    }
-                  }
-
-                  await performInsert();
-                } catch (err: any) {
-                  console.error(err);
-                  toast.error('Failed to add batch');
-                } finally {
-                  setAddBatchSaving(false);
-                }
-              }}
-            >
-              {addBatchSaving ? 'Saving…' : 'Add Batch'}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {depletionState && (
-        <DepletionWarningModal
-          open={!!depletionState}
-          onOpenChange={(o) => { if (!o) setDepletionState(null); }}
-          roastGroupKey={depletionState.roastGroupKey}
-          roastGroupDisplayName={depletionState.roastGroupDisplayName}
-          impacts={depletionState.impacts}
-          pctByLinkId={depletionState.pctByLinkId}
-          isProceeding={depletionProceeding}
-          onCancel={() => setDepletionState(null)}
-          onProceed={async (swaps) => {
-            setDepletionProceeding(true);
-            try {
-              await depletionState.proceedFn(swaps);
-              setDepletionState(null);
-            } catch (err: any) {
-              console.error(err);
-              toast.error(err?.message || 'Failed to add batch');
-            } finally {
-              setDepletionProceeding(false);
-            }
-          }}
-        />
-      )}
+      <AddBatchesModal
+        open={showAddBatchModal}
+        onOpenChange={(open) => {
+          setShowAddBatchModal(open);
+          if (!open) setAddBatchInitialRoastGroup(undefined);
+        }}
+        roastGroups={roastGroupsConfig ?? []}
+        today={today}
+        initialRoastGroup={addBatchInitialRoastGroup}
+      />
 
       <AlertDialog open={showAutoPlanConfirm} onOpenChange={setShowAutoPlanConfirm}>
         <AlertDialogContent className="max-w-md">
