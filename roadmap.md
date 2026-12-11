@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Let Add Batch open a post-roast blend’s recipe-driven component planner directly from the roast-group search.
+- [x] Verify a blend selection shows its components, proportions and planning controls without creating batches. B.Eth.NAT ESPRESSO displayed all three 33.33% components and suggested counts; closing preserved another group’s two-batch setup, with no browser errors.
+
 - [x] Replace Add Batch’s manual-order dropdown with an A–Z searchable list of all roast groups and per-group multi-batch rows.
 - [x] Test sorting, validation and multi-group batch expansion, then verify the modal in the signed-in roast-plan preview without creating real batches. Six tests pass; all 72 groups appeared A–Z and a two-group/five-batch submission used the correct sizes and machines with no browser errors. The final save was intercepted.
 

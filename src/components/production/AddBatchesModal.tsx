@@ -43,6 +43,7 @@ import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DepletionWarningModal, executeDepletionSwaps, type DepletionSwap } from './DepletionWarningModal';
+import { PlanBlendBatchesModal } from './PlanBlendBatchesModal';
 
 interface AddBatchesModalProps {
   open: boolean;
@@ -50,6 +51,7 @@ interface AddBatchesModalProps {
   roastGroups: AddBatchRoastGroup[];
   today: string;
   initialRoastGroup?: string;
+  blendDemands: Record<string, { demandKg: number; netDemandKg: number }>;
 }
 
 interface PendingWarning {
@@ -66,7 +68,7 @@ interface PendingPlan {
   swaps: DepletionSwap[];
 }
 
-export function AddBatchesModal({ open, onOpenChange, roastGroups, today, initialRoastGroup }: AddBatchesModalProps) {
+export function AddBatchesModal({ open, onOpenChange, roastGroups, today, initialRoastGroup, blendDemands }: AddBatchesModalProps) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<AddBatchMode>('existing');
@@ -75,6 +77,12 @@ export function AddBatchesModal({ open, onOpenChange, roastGroups, today, initia
   const [validationError, setValidationError] = useState<string | null>(null);
   const [pendingPlan, setPendingPlan] = useState<PendingPlan | null>(null);
   const [depletionProceeding, setDepletionProceeding] = useState(false);
+  const [blendPlan, setBlendPlan] = useState<{
+    roastGroup: string;
+    displayName: string;
+    demandKg: number;
+    netDemandKg: number;
+  } | null>(null);
 
   const sortedGroups = useMemo(() => sortRoastGroupsForPicker(roastGroups), [roastGroups]);
   const configByKey = useMemo(
@@ -101,6 +109,7 @@ export function AddBatchesModal({ open, onOpenChange, roastGroups, today, initia
     setValidationError(null);
     setPendingPlan(null);
     setDepletionProceeding(false);
+    setBlendPlan(null);
     // Initialize only on open; live query updates must not erase in-progress edits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialRoastGroup]);
@@ -124,7 +133,17 @@ export function AddBatchesModal({ open, onOpenChange, roastGroups, today, initia
 
   function selectGroup(rowId: string, roastGroup: string) {
     const config = configByKey.get(roastGroup);
-    if (!config || !canAddDirectBatches(config)) return;
+    if (!config) return;
+    if (!canAddDirectBatches(config)) {
+      const demand = blendDemands[roastGroup] ?? { demandKg: 0, netDemandKg: 0 };
+      setBlendPlan({
+        roastGroup,
+        displayName: roastGroupDisplayName(config),
+        ...demand,
+      });
+      setValidationError(null);
+      return;
+    }
     setRows((current) => current.map((row) =>
       row.id === rowId ? { ...createBatchDraft(config), id: row.id } : row,
     ));
@@ -442,7 +461,7 @@ export function AddBatchesModal({ open, onOpenChange, roastGroups, today, initia
           )}
 
           <p className="text-xs text-muted-foreground">
-            Post-roast blends remain visible in search, but their component coffees are planned with Plan batches.
+            Choosing a post-roast blend opens its recipe and component-batch planner.
           </p>
 
           {validationError && (
@@ -497,6 +516,18 @@ export function AddBatchesModal({ open, onOpenChange, roastGroups, today, initia
           }}
         />
       )}
+
+      {blendPlan && (
+        <PlanBlendBatchesModal
+          open={!!blendPlan}
+          onOpenChange={(nextOpen) => { if (!nextOpen) setBlendPlan(null); }}
+          blendRoastGroup={blendPlan.roastGroup}
+          blendDisplayName={blendPlan.displayName}
+          blendDemandKg={blendPlan.demandKg}
+          blendNetDemandKg={blendPlan.netDemandKg}
+          today={today}
+        />
+      )}
     </>
   );
 }
@@ -546,7 +577,6 @@ function RoastGroupPicker({
                     key={group.roast_group}
                     value={`${roastGroupDisplayName(group)} ${group.roast_group}`}
                     keywords={[group.origin ?? '', group.roast_group]}
-                    disabled={!direct}
                     onSelect={() => {
                       onSelect(group.roast_group);
                       setOpen(false);
@@ -556,11 +586,15 @@ function RoastGroupPicker({
                     <Check className={cn('mr-2 h-4 w-4 shrink-0', value === group.roast_group ? 'opacity-100' : 'opacity-0')} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate">{roastGroupDisplayName(group)}</div>
-                      {group.origin && <div className="truncate text-xs text-muted-foreground">{group.origin}</div>}
+                      {!direct ? (
+                        <div className="truncate text-xs text-muted-foreground">Post-roast blend · opens recipe planner</div>
+                      ) : group.origin ? (
+                        <div className="truncate text-xs text-muted-foreground">{group.origin}</div>
+                      ) : null}
                     </div>
                     <div className="ml-2 flex shrink-0 gap-1">
                       {!group.is_active && <Badge variant="secondary">Inactive</Badge>}
-                      {!direct && <Badge variant="outline">Plan components</Badge>}
+                      {!direct && <Badge variant="outline">Open planner</Badge>}
                     </div>
                   </CommandItem>
                 );

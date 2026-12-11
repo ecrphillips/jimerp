@@ -1663,6 +1663,10 @@ export function RoastTab({ dateFilterConfig, today }: RoastTabProps) {
         roastGroups={roastGroupsConfig ?? []}
         today={today}
         initialRoastGroup={addBatchInitialRoastGroup}
+        blendDemands={Object.fromEntries(demandByRoastGroup.map((group) => [group.roast_group, {
+          demandKg: group.total_kg,
+          netDemandKg: group.net_demand_kg,
+        }]))}
       />
 
       <AlertDialog open={showAutoPlanConfirm} onOpenChange={setShowAutoPlanConfirm}>
