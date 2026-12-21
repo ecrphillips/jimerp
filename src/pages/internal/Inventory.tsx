@@ -129,6 +129,7 @@ export default function Inventory() {
 
   // New "set absolute balance" modal state
   const [absoluteAdjustOpen, setAbsoluteAdjustOpen] = useState(false);
+  const [absoluteAdjustMode, setAbsoluteAdjustMode] = useState<'adjust' | 'zero'>('adjust');
   const [absoluteAdjustGroup, setAbsoluteAdjustGroup] = useState<{ key: string; name: string; balance: number } | null>(null);
 
   // Roast-group picker for opening-balance / new-group flow (always available)
@@ -405,7 +406,8 @@ export default function Inventory() {
     return info?.display_name || rgKey;
   };
 
-  const openAbsoluteAdjust = (rgKey: string, currentBalance: number) => {
+  const openAbsoluteAdjust = (rgKey: string, currentBalance: number, mode: 'adjust' | 'zero' = 'adjust') => {
+    setAbsoluteAdjustMode(mode);
     setAbsoluteAdjustGroup({ key: rgKey, name: displayNameFor(rgKey), balance: currentBalance });
     setAbsoluteAdjustOpen(true);
   };
@@ -606,6 +608,18 @@ export default function Inventory() {
                               <Button
                                 size="sm"
                                 variant="outline"
+                                className="h-7 text-xs text-destructive"
+                                disabled={row.net_wip_kg === 0}
+                                title="Set net WIP to zero without deleting history"
+                                onClick={() => openAbsoluteAdjust(row.roast_group, row.net_wip_kg, 'zero')}
+                              >
+                                Zero out
+                              </Button>
+                            )}
+                            {isAdminOrOps && (
+                              <Button
+                                size="sm"
+                                variant="outline"
                                 className="h-7 text-xs"
                                 title="Adjust WIP balance"
                                 onClick={() => openAbsoluteAdjust(row.roast_group, row.net_wip_kg)}
@@ -788,6 +802,7 @@ export default function Inventory() {
           roastGroup={absoluteAdjustGroup.key}
           roastGroupDisplayName={absoluteAdjustGroup.name}
           currentBalanceKg={absoluteAdjustGroup.balance}
+          mode={absoluteAdjustMode}
         />
       )}
 

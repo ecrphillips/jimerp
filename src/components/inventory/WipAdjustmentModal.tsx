@@ -154,6 +154,7 @@ export function WipAdjustmentModal({
               It does not delete history — the adjustment is recorded with your name and the time.
             </div>
           )}
+          {!isZeroMode && <>
           <div>
             <Label htmlFor="new-balance">New WIP balance (kg)</Label>
             <Input
@@ -200,7 +201,7 @@ export function WipAdjustmentModal({
               Optional context — visible in the audit trail.
             </p>
           </div>
-
+          </>}
           <div className="rounded-md border bg-muted/30 p-3 text-sm font-mono space-y-1">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Current balance:</span>
@@ -234,7 +235,7 @@ export function WipAdjustmentModal({
             onClick={() => mutation.mutate()}
             disabled={!isValidNumber || noChange || mutation.isPending}
           >
-            {mutation.isPending ? 'Saving…' : isZeroMode ? 'Zero inventory' : 'Save'}
+            {mutation.isPending ? 'Saving…' : isZeroMode ? 'Zero out' : 'Save'}
           </Button>
         </DialogFooter>
       </DialogContent>
