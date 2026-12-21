@@ -18,6 +18,8 @@ import { PackagingBadge, type PackagingVariant } from '@/components/PackagingBad
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import { useWeightUnit } from '@/hooks/useWeightUnit';
+import type { shippingWeight } from '@/lib/shippingWeight';
 
 interface LineItem {
   id: string;
@@ -59,6 +61,8 @@ interface ShippableShipment {
   hasContention: boolean;
   skuCount: number;
   totalUnits: number;
+  orderWeight: ReturnType<typeof shippingWeight>;
+  shipmentWeight: ReturnType<typeof shippingWeight>;
   missingSkuCount: number;
   missingUnitsTotal: number;
   ship_display_order: number | null;
@@ -90,6 +94,11 @@ export function SortableShipCard({
 }: SortableShipCardProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { weightToDisplay, suffix } = useWeightUnit();
+  const formatWeight = (weight: ReturnType<typeof shippingWeight>) =>
+    weight.missingWeightLines > 0
+      ? `Incomplete — ${weight.missingWeightLines} line${weight.missingWeightLines === 1 ? '' : 's'} missing weight`
+      : `${weightToDisplay(weight.kg).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 3 })} ${suffix}`;
   const queryClient = useQueryClient();
   const [isLineItemsExpanded, setIsLineItemsExpanded] = useState(false);
   const notesStorageKey = `ship-card-notes-${order.cardId}`;
@@ -387,6 +396,20 @@ export function SortableShipCard({
               {order.skuCount} SKU{order.skuCount !== 1 ? 's' : ''}, {order.totalUnits} units
             </span>
             
+            <span>•</span>
+            <span
+              className="font-semibold text-foreground select-text"
+              title="Net product weight from ordered quantities. Add cartons and packing materials for the shipping label."
+            >
+              Order weight: {formatWeight(order.orderWeight)}
+            </span>
+            {order.shipmentCountForOrder > 1 && (
+              <span className="font-medium text-foreground">
+                This shipment: {formatWeight(order.shipmentWeight)}
+              </span>
+            )}
+            <span className="text-xs">Products only · excludes shipping packaging</span>
+
             {/* Remaining to pick */}
             {remainingUnits > 0 && (
               <>

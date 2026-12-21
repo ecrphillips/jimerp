@@ -28,6 +28,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { PackagingBadge, type PackagingVariant } from '@/components/PackagingBadge';
 import { SortableShipCard } from './SortableShipCard';
 import type { DateFilterConfig } from './types';
+import { shippingWeight } from '@/lib/shippingWeight';
 // Use AUTHORITATIVE inventory hooks - computed from source-of-truth tables
 import { useAuthoritativeFg, useAuthoritativeShortList } from '@/hooks/useAuthoritativeInventory';
 import { AuthoritativeSummaryPanel } from './AuthoritativeTotals';
@@ -92,6 +93,8 @@ interface ShippableShipment {
   hasContention: boolean;
   skuCount: number;
   totalUnits: number;
+  orderWeight: ReturnType<typeof shippingWeight>;
+  shipmentWeight: ReturnType<typeof shippingWeight>;
   missingSkuCount: number;
   missingUnitsTotal: number;
   ship_display_order: number | null;
@@ -216,7 +219,7 @@ export function ShipTab({ dateFilterConfig, today }: ShipTabProps) {
             product_id,
             quantity_units,
             shipment_id,
-            product:products(product_name, bag_size_g, packaging_variant, roast_group, requires_production)
+            product:products(product_name, grams_per_unit, bag_size_g, packaging_variant, roast_group, requires_production)
           )
         `)
         .in('status', ['SUBMITTED', 'CONFIRMED', 'IN_PRODUCTION', 'READY'])
@@ -289,6 +292,7 @@ export function ShipTab({ dateFilterConfig, today }: ShipTabProps) {
       shipment_id: string | null;
       product: {
         product_name: string;
+        grams_per_unit: number | null;
         bag_size_g: number;
         packaging_variant: PackagingVariant | null;
         roast_group: string | null;
@@ -431,6 +435,8 @@ export function ShipTab({ dateFilterConfig, today }: ShipTabProps) {
           hasContention,
           skuCount,
           totalUnits,
+          orderWeight: shippingWeight(allLines),
+          shipmentWeight: shippingWeight(linesForShipment),
           missingSkuCount,
           missingUnitsTotal,
           ship_display_order: order.ship_display_order ?? null,
